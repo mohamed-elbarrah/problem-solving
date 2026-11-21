@@ -39,7 +39,7 @@ function formatUser(array $raw) {
     'email' => $email,
     'phone' => $phone,
     'age' => $age,
-  ];
+    ];
 };
 
 
