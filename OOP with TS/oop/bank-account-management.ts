@@ -4,25 +4,36 @@ class Transaction {
   readonly id: number;
   readonly type: transactionType;
   readonly amount: number;
+  readonly date: Date;
 
-  constructor(id: number, type: transactionType, amount: number) {
+  constructor(
+    id: number,
+    type: transactionType,
+    amount: number,
+    date: Date = new Date(),
+  ) {
     this.id = id;
     this.type = type;
     this.amount = amount;
+    this.date = date;
   }
 }
 
 class BankAccount {
   private balance: number = 0;
-  readonly id: string;
+  readonly accountNumber: string;
   readonly ownerName: string;
-  private readonly Transaction: Transaction[] = [];
+  private readonly transactions: Transaction[] = [];
 
-  constructor(id: string, ownerName: string, initialBalance: number) {
+  constructor(
+    accountNumber: string,
+    ownerName: string,
+    initialBalance: number,
+  ) {
     if (initialBalance < 0) {
       throw new Error("the amount must be greader then or equal 0...");
     }
-    this.id = id;
+    this.accountNumber = accountNumber;
     this.ownerName = ownerName;
     this.balance = initialBalance;
   }
@@ -33,13 +44,13 @@ class BankAccount {
 
   private addTransaction(id: number, type: transactionType, amount: number) {
     const transaction = new Transaction(id, type, amount);
-    this.Transaction.push(transaction);
+    this.transactions.push(transaction);
   }
 
   deposit(amount: number): boolean {
     if (amount > 0) {
       this.balance += amount;
-      const id = this.Transaction.length + 1;
+      const id = this.transactions.length + 1;
       this.addTransaction(id, "DEPOSIT", amount);
 
       return true;
@@ -50,7 +61,7 @@ class BankAccount {
   withdraw(amount: number): boolean {
     if (amount > 0 && this.balance >= amount) {
       this.balance -= amount;
-      const id = this.Transaction.length + 1;
+      const id = this.transactions.length + 1;
       this.addTransaction(id, "WITHDRAW", amount);
       return true;
     }
@@ -58,20 +69,23 @@ class BankAccount {
   }
 
   transfer(amount: number, targetAccount: BankAccount): boolean {
+    if (this.accountNumber === targetAccount.accountNumber) {
+      return false;
+    }
     if (amount > 0 && this.balance >= amount) {
       this.balance -= amount;
       targetAccount.balance += amount;
-      const idCurrent = this.Transaction.length + 1;
+      const idCurrent = this.transactions.length + 1;
       this.addTransaction(idCurrent, "TRANSFER", amount);
-      const idTarget = targetAccount.Transaction.length + 1;
+      const idTarget = targetAccount.transactions.length + 1;
       targetAccount.addTransaction(idTarget, "TRANSFER", amount);
       return true;
     }
     return false;
   }
 
-  getTransaction(): readonly Transaction[] {
-    return [...this.Transaction];
+  getTransactions(): readonly Transaction[] {
+    return [...this.transactions];
   }
 }
 
@@ -83,7 +97,7 @@ account1.withdraw(100);
 account1.transfer(300, account2);
 account2.withdraw(100);
 console.log(account1.ownerName, " -> ", account1.getBalance());
-console.log(account1.ownerName, " -> ", account1.getTransaction());
+console.log(account1.ownerName, " -> ", account1.getTransactions());
 console.log(account2.ownerName, " -> ", account2.getBalance());
-account2.getTransaction().push(new Transaction(6, "TRANSFER", 8888)); // try hack history by manupulate getTransaction() out of class
-console.log(account2.ownerName, " -> ", account2.getTransaction());
+// account2.getTransactionss().push(new Transaction(6, "TRANSFER", 8888)); // try hack history by manupulate getTransactionss() out of class
+console.log(account2.ownerName, " -> ", account2.getTransactions());
