@@ -1,4 +1,4 @@
-type transactionType = "DEPOSIT" | "WITHDRAW" | "TRANSFER";
+type transactionType = "DEPOSIT" | "WITHDRAW" | "TRANSFER_IN" | "TRANSFER_OUT";
 
 class Transaction {
   readonly id: number;
@@ -20,6 +20,7 @@ class Transaction {
 }
 
 class BankAccount {
+  // private only allow access to the calss members(methodes and atributes)  from within the calss...
   private balance: number = 0;
   readonly accountNumber: string;
   readonly ownerName: string;
@@ -30,7 +31,7 @@ class BankAccount {
     ownerName: string,
     initialBalance: number,
   ) {
-    if (initialBalance < 0) {
+    if (initialBalance < 0 || !Number.isFinite(initialBalance)) {
       throw new Error("the amount must be greader then or equal 0...");
     }
     this.accountNumber = accountNumber;
@@ -48,7 +49,7 @@ class BankAccount {
   }
 
   deposit(amount: number): boolean {
-    if (amount > 0) {
+    if (amount > 0 && Number.isFinite(amount)) {
       this.balance += amount;
       const id = this.transactions.length + 1;
       this.addTransaction(id, "DEPOSIT", amount);
@@ -59,7 +60,7 @@ class BankAccount {
   }
 
   withdraw(amount: number): boolean {
-    if (amount > 0 && this.balance >= amount) {
+    if (amount > 0 && this.balance >= amount && Number.isFinite(amount)) {
       this.balance -= amount;
       const id = this.transactions.length + 1;
       this.addTransaction(id, "WITHDRAW", amount);
@@ -72,25 +73,54 @@ class BankAccount {
     if (this.accountNumber === targetAccount.accountNumber) {
       return false;
     }
-    if (amount > 0 && this.balance >= amount) {
+    if (amount > 0 && this.balance >= amount && Number.isFinite(amount)) {
       this.balance -= amount;
       targetAccount.balance += amount;
       const idCurrent = this.transactions.length + 1;
-      this.addTransaction(idCurrent, "TRANSFER", amount);
+      this.addTransaction(idCurrent, "TRANSFER_OUT", amount);
       const idTarget = targetAccount.transactions.length + 1;
-      targetAccount.addTransaction(idTarget, "TRANSFER", amount);
+      targetAccount.addTransaction(idTarget, "TRANSFER_IN", amount);
       return true;
     }
     return false;
   }
 
   getTransactions(): readonly Transaction[] {
-    return [...this.transactions];
+    return this.transactions.map((t) => ({
+      id: t.id,
+      amount: t.amount,
+      type: t.type,
+      date: new Date(t.date),
+    }));
   }
 }
 
-const account1 = new BankAccount("ACC-001", "Ahmed", 1000);
-const account2 = new BankAccount("ACC-002", "Youssef", 500);
+class Bank {
+  private accounts: BankAccount[] = [];
+
+  createAccount(
+    accountNumber: string,
+    ownerName: string,
+    initialBalance: number,
+  ): BankAccount {
+    const numberAlreadyUsed = this.accounts.some(
+      (account) => account.accountNumber === accountNumber,
+    );
+
+    if (numberAlreadyUsed) {
+      throw new Error(`account number already exist!!`);
+    }
+    const account = new BankAccount(accountNumber, ownerName, initialBalance);
+    this.accounts.push(account);
+    return account;
+  }
+}
+
+const bank = new Bank();
+
+const account1 = bank.createAccount("ACC-001", "Ahmed", 1000);
+// const account3 = bank.createAccount("ACC-001", "mohamed", 1000);
+const account2 = bank.createAccount("ACC-002", "Youssef", 500);
 
 account1.deposit(200);
 account1.withdraw(100);
